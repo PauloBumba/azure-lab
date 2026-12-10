@@ -32,7 +32,36 @@ terraform plan
 terraform apply
 ```
 
-## 4. Inventário Ansible
+## 4. Acesso às VMs
+
+### SSH admin (padrão)
+
+Com `assign_public_ip=true` (default), cada VM tem IP público e o NSG libera
+SSH do `allowed_ssh_source`. Login como `labadmin` (sudo sem senha nas imagens
+Azure):
+
+```bash
+ssh -i ~/.ssh/id_ed25519 labadmin@<ip-publico>
+```
+
+O IPs saem no `hosts.ini` gerado (gen-inventory prefere IP público).
+
+### Acesso via plataforma (sem SSH)
+
+Três opções, em ordem de custo:
+
+1. **Run Command** (grátis, via CLI/portal) — executa script na VM:
+   ```bash
+   az vm run-command invoke -g lab-rg -n lab-srv-linux-01 \
+     --command-id RunShellScript --scripts 'hostname; uptime'
+   ```
+2. **Serial Console** (portal → VM → Help → Serial console) — console de
+   emergência, requer senha de boot configurada.
+3. **Azure Bastion** (`enable_bastion=true` no tfvars, ~US$140/mês) — SSH/RDP
+   pelo portal sem IP público nas VMs. A subnet `AzureBastionSubnet` já é
+   criada; ligue a flag só se for usar.
+
+## 5. Inventário Ansible
 
 ```bash
 ./scripts/gen-inventory.sh    # gera ansible/inventory/hosts.ini via az vm list

@@ -1,9 +1,9 @@
 # make help
 AZURE_RG ?= lab-rg
 AZURE_LOCATION ?= brazilsouth
-MON_VM ?= labadmin@10.50.0.10
+MON_VM ?= labadmin@10.50.0.10   # ajuste p/ IP real do mon-prometheus (ver hosts.ini)
 
-.PHONY: help vms sizes tf-init tf-plan tf-apply ansible monitor-deploy monitor-up monitor-down monitor-status status costs
+.PHONY: help vms sizes gen-monitoring tf-init tf-plan tf-apply ansible monitor-deploy monitor-up monitor-down monitor-status status costs
 
 help: ## Mostra esta ajuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ start: ## Liga todas as VMs do lab
 stop: ## Desliga todas as VMs do lab (para custos pararem de compute)
 	az vm deallocate -g $(AZURE_RG) -n $$(az vm list -g $(AZURE_RG) --query '[].name' -o tsv)
 
+gen-monitoring: ## Gera prometheus.yml a partir do inventory
+	./scripts/gen-monitoring.sh
+
 tf-init: ## terraform init
 	cd terraform && terraform init
 
@@ -31,7 +34,8 @@ ansible: ## Roda playbook principal (gera hosts.ini antes)
 	./scripts/gen-inventory.sh
 	cd ansible && ansible-playbook -i inventory/hosts.ini playbooks/site.yml
 
-monitor-deploy: ## Copia monitoring/ para mon-prometheus e sobe a stack
+monitor-deploy: gen-monitoring ## Gera prometheus.yml e copia monitoring/ p/ mon-prometheus
+	./scripts/gen-monitoring.sh
 	rsync -az --delete monitoring/ $(MON_VM):/opt/monitoring/
 	ssh $(MON_VM) 'cd /opt/monitoring && docker compose up -d'
 

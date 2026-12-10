@@ -88,6 +88,41 @@ resource "azurerm_subnet" "segment" {
   address_prefixes     = [each.value]
 }
 
+# Subnet dedicada do Azure Bastion (nome obrigatório, /26+)
+resource "azurerm_subnet" "bastion" {
+  name                 = "AzureBastionSubnet"
+  resource_group_name  = azurerm_resource_group.lab.name
+  virtual_network_name = azurerm_virtual_network.lab.name
+  address_prefixes     = ["10.99.0.0/26"]
+}
+
+resource "azurerm_public_ip" "bastion" {
+  count = var.enable_bastion ? 1 : 0
+
+  name                = "${local.name}-bastion-pip"
+  resource_group_name = azurerm_resource_group.lab.name
+  location            = azurerm_resource_group.lab.location
+  allocation_method   = "Static"
+  sku                 = "Standard"
+  tags                = local.tags
+}
+
+# Azure Bastion — acesso via portal/CLI sem IP público nas VMs
+resource "azurerm_bastion_host" "lab" {
+  count = var.enable_bastion ? 1 : 0
+
+  name                = "${local.name}-bastion"
+  resource_group_name = azurerm_resource_group.lab.name
+  location            = azurerm_resource_group.lab.location
+  tags                = local.tags
+
+  ip_configuration {
+    name                 = "bastion-ip"
+    subnet_id            = azurerm_subnet.bastion.id
+    public_ip_address_id = azurerm_public_ip.bastion[0].id
+  }
+}
+
 # --- NSGs -------------------------------------------------------------------
 
 resource "azurerm_network_security_group" "segment" {

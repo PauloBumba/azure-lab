@@ -47,6 +47,12 @@ variable "allowed_ssh_source" {
   default     = "*"
 }
 
+variable "enable_bastion" {
+  description = "Criar Azure Bastion (~US$140/mês). Alternativa gratuita: Run Command/Serial Console"
+  type        = bool
+  default     = false
+}
+
 variable "debian_image" {
   description = "Imagem Debian 12 no Azure Marketplace (ver: az vm image list --publisher credativ)"
   type = object({
